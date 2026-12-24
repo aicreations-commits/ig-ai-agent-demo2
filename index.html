@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insta AI Agent Studio — Demo</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #141821;
+      --line: #262d3d;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    h1, h2 { margin: 0 0 8px; font-size: 16px; }
+    p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+    .row { display: grid; gap: 8px; margin-bottom: 10px; }
+    input, textarea, select, button {
+      width: 100%; border-radius: 10px; border: 1px solid var(--line);
+      background: #0e1118; color: var(--text); padding: 10px; font-size: 14px;
+    }
+    button {
+      background: var(--accent); color: #061018; font-weight: 700; border: none; cursor: pointer;
+    }
+    .chat { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin-bottom: 10px; }
+    .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; max-width: 88%; }
+    .user { background: #1e293b; align-self: flex-end; }
+    .bot { background: #102533; border: 1px solid #1e4963; align-self: flex-start; }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .pill { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #182232; color: var(--ok); margin-bottom: 8px; }
+    pre { background: #090b10; border: 1px solid var(--line); padding: 10px; border-radius: 10px; font-size: 12px; overflow-x: auto; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <span class="pill">SAFE FLOW • OFFICIAL API READY</span>
+      <h1>IG Automation + Auto-DM + Payment Agent</h1>
+      <p>Comment trigger, AI FAQ reply, and payment link generation live preview.</p>
+      <div class="row">
+        <input id="brand" value="Client Brand Store" placeholder="Brand name" />
+        <input id="payBase" value="https://rzp.io/l/demo-order" placeholder="Payment base link / UPI page" />
+        <textarea id="faq" rows="2">Delivery 3-5 days. COD available on select items. Support: human handoff.</textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Live DM / Comment Tester</h2>
+      <div class="chat" id="chat">
+        <div class="msg bot">Try typing: <b>PRICE</b>, <b>LINK</b>, <b>ORDER 499</b>, or <b>my number is 9876543210</b>.</div>
+      </div>
+      <div class="row">
+        <input id="input" placeholder="Simulate incoming comment or DM..." />
+        <button onclick="sendTest()">Test Agent Reply</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Order & Webhook Log (JSON)</h2>
+      <pre id="log">[]</pre>
+    </div>
+  </div>
+
+  <script>
+    const logs = [];
+    function addMsg(text, who, meta = "") {
+      const chat = document.getElementById("chat");
+      const d = document.createElement("div");
+      d.className = "msg " + who;
+      d.innerHTML = text + (meta ? `<div class="meta">${meta}</div>` : "");
+      chat.appendChild(d);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function sendTest() {
+      const inp = document.getElementById("input");
+      const raw = inp.value.trim();
+      if (!raw) return;
+      inp.value = "";
+
+      const brand = document.getElementById("brand").value.trim() || "Store";
+      const payBase = document.getElementById("payBase").value.trim() || "https://rzp.io/l/demo";
+      const faq = document.getElementById("faq").value.trim();
+      const upper = raw.toUpperCase();
+
+      addMsg(raw, "user", "Incoming IG Event");
+
+      let reply = "";
+      let action = "AI_FAQ";
+
+      if (/\b\d{10}\b/.test(raw)) {
+        action = "PRIVACY_GUARD";
+        reply = `Safety check: Please avoid sharing phone numbers in public comments. DM us <b>ORDER</b> for your checkout link.`;
+      } else if (upper.includes("ORDER") || upper.includes("PRICE") || upper.includes("LINK")) {
+        const amtMatch = raw.match(/\d{2,6}/);
+        const amt = amtMatch ? amtMatch[0] : "499";
+        const ref = "IG-" + Math.floor(1000 + Math.random() * 9000);
+        action = "PAYMENT_LINK_GENERATED";
+        reply = `${brand}: Order ref <b>${ref}</b> (₹${amt}). Complete payment here: <a href="${payBase}" target="_blank" style="color:#38bdf8">${payBase}</a>. Reply PAID after checkout.`;
+        logs.push({ ref, amount: amt, trigger: raw, status: "PENDING_WEBHOOK", ts: new Date().toISOString() });
+        document.getElementById("log").textContent = JSON.stringify(logs, null, 2);
+      } else {
+        reply = `${brand} AI: ${faq}`;
+      }
+
+      addMsg(reply, "bot", "Action: " + action);
+    }
+  </script>
+</body>
+</html>
