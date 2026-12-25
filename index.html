@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Insta AI Agent Studio — Demo</title>
+  <title>Insta AI Agent Studio — Video + Payment</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -21,15 +21,19 @@
     h1, h2 { margin: 0 0 8px; font-size: 16px; }
     p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
     .row { display: grid; gap: 8px; margin-bottom: 10px; }
-    input, textarea, select, button {
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input, textarea, button {
       width: 100%; border-radius: 10px; border: 1px solid var(--line);
       background: #0e1118; color: var(--text); padding: 10px; font-size: 14px;
     }
     button {
       background: var(--accent); color: #061018; font-weight: 700; border: none; cursor: pointer;
     }
-    .chat { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin-bottom: 10px; }
-    .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; max-width: 88%; }
+    button.secondary {
+      background: #1e293b; color: var(--text); border: 1px solid var(--line);
+    }
+    .chat { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; margin-bottom: 10px; }
+    .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; max-width: 90%; }
     .user { background: #1e293b; align-self: flex-end; }
     .bot { background: #102533; border: 1px solid #1e4963; align-self: flex-start; }
     .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
@@ -40,24 +44,28 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <span class="pill">SAFE FLOW • OFFICIAL API READY</span>
+      <span class="pill">SAFE FLOW • VIDEO + CHECKOUT</span>
       <h1>IG Automation + Auto-DM + Payment Agent</h1>
-      <p>Comment trigger, AI FAQ reply, and payment link generation live preview.</p>
+      <p>Customer DM chesthe instant video link + payment checkout link + order log.</p>
       <div class="row">
-        <input id="brand" value="Client Brand Store" placeholder="Brand name" />
-        <input id="payBase" value="https://rzp.io/l/demo-order" placeholder="Payment base link / UPI page" />
-        <textarea id="faq" rows="2">Delivery 3-5 days. COD available on select items. Support: human handoff.</textarea>
+        <input id="brand" value="Santosh Brand Store" placeholder="Brand name" />
+        <input id="payBase" value="https://rzp.io/l/demo-order" placeholder="Razorpay / UPI / Instamojo link" />
+        <input id="videoUrl" value="https://drive.google.com/file/d/1rc5gfJV1HsAeYUou0yi1QDnZwL00Zas2/view?usp=drivesdk" placeholder="C1 Video Drive URL" />
+        <textarea id="faq" rows="2">Delivery 3-5 days. After payment, reply PAID or share receipt. Support: human handoff.</textarea>
       </div>
     </div>
 
     <div class="card">
       <h2>Live DM / Comment Tester</h2>
       <div class="chat" id="chat">
-        <div class="msg bot">Try typing: <b>PRICE</b>, <b>LINK</b>, <b>ORDER 499</b>, or <b>my number is 9876543210</b>.</div>
+        <div class="msg bot">Try typing: <b>VIDEO</b>, <b>PRICE</b>, <b>ORDER 499</b>, or <b>my number is 9876543210</b>.</div>
       </div>
       <div class="row">
         <input id="input" placeholder="Simulate incoming comment or DM..." />
-        <button onclick="sendTest()">Test Agent Reply</button>
+        <div class="btns">
+          <button onclick="sendTest()">Test Agent Reply</button>
+          <button class="secondary" onclick="markLastPaid()">Mark Latest PAID</button>
+        </div>
       </div>
     </div>
 
@@ -86,30 +94,44 @@
 
       const brand = document.getElementById("brand").value.trim() || "Store";
       const payBase = document.getElementById("payBase").value.trim() || "https://rzp.io/l/demo";
+      const videoUrl = document.getElementById("videoUrl").value.trim();
       const faq = document.getElementById("faq").value.trim();
       const upper = raw.toUpperCase();
 
       addMsg(raw, "user", "Incoming IG Event");
 
-      let reply = "";
-      let action = "AI_FAQ";
-
       if (/\b\d{10}\b/.test(raw)) {
-        action = "PRIVACY_GUARD";
-        reply = `Safety check: Please avoid sharing phone numbers in public comments. DM us <b>ORDER</b> for your checkout link.`;
-      } else if (upper.includes("ORDER") || upper.includes("PRICE") || upper.includes("LINK")) {
+        addMsg("Safety check: Please avoid sharing phone numbers in public comments. DM us <b>ORDER</b> for your checkout link.", "bot", "Action: PRIVACY_GUARD");
+        return;
+      }
+
+      if (upper.includes("PAID")) {
+        markLastPaid();
+        return;
+      }
+
+      if (["VIDEO", "DEMO", "ORDER", "PRICE", "LINK", "CATALOG"].some(k => upper.includes(k))) {
         const amtMatch = raw.match(/\d{2,6}/);
         const amt = amtMatch ? amtMatch[0] : "499";
         const ref = "IG-" + Math.floor(1000 + Math.random() * 9000);
-        action = "PAYMENT_LINK_GENERATED";
-        reply = `${brand}: Order ref <b>${ref}</b> (₹${amt}). Complete payment here: <a href="${payBase}" target="_blank" style="color:#38bdf8">${payBase}</a>. Reply PAID after checkout.`;
-        logs.push({ ref, amount: amt, trigger: raw, status: "PENDING_WEBHOOK", ts: new Date().toISOString() });
+        const reply = `${brand}: Ref <b>${ref}</b> (₹${amt}). 🎬 <a href="${videoUrl}" target="_blank" style="color:#38bdf8">Watch C1 Video</a> | 💳 <a href="${payBase}" target="_blank" style="color:#38bdf8">Open Payment</a>. Pay chesaka <b>PAID</b> ani reply ivvandi.`;
+        logs.push({ ref, amount: amt, video: videoUrl, trigger: raw, status: "PENDING_WEBHOOK", ts: new Date().toISOString() });
         document.getElementById("log").textContent = JSON.stringify(logs, null, 2);
-      } else {
-        reply = `${brand} AI: ${faq}`;
+        addMsg(reply, "bot", "Action: VIDEO_AND_PAYMENT_SENT");
+        return;
       }
 
-      addMsg(reply, "bot", "Action: " + action);
+      addMsg(`${brand} AI: ${faq}`, "bot", "Action: AI_FAQ");
+    }
+
+    function markLastPaid() {
+      if (!logs.length) {
+        addMsg("No pending order yet. First test <b>ORDER 499</b>.", "bot", "Action: NO_ORDER");
+        return;
+      }
+      logs[logs.length - 1].status = "PAID_CONFIRMED";
+      document.getElementById("log").textContent = JSON.stringify(logs, null, 2);
+      addMsg(`Order <b>${logs[logs.length - 1].ref}</b> marked as <b>PAID_CONFIRMED</b>.`, "bot", "Action: PAYMENT_VERIFIED");
     }
   </script>
 </body>
